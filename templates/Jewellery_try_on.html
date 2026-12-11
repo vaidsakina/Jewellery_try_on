@@ -1,395 +1,205 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>ATELIER | Virtual Jewellery Try-On</title>
+    <title>Virtual Jewellery Try-On</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='virtual_try_on.css') }}">
+    <meta name="description"
+          content="Experience jewellery virtually. Upload your photo and explore different jewellery styles.">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='Jewellery_try_on.css') }}">
 </head>
 
 <body>
 
 <div class="page-wrapper">
 
+    <!-- HEADER -->
+    <header class="header">
+        <div class="header-heading">
+            <p class="eyebrow">YOUR PERSONAL JEWELLERY EXPERIENCE</p>
+            <h1>Discover Your <em>Perfect Look.</em></h1>
+            <p class="header-description">
+                Explore how exquisite jewellery complements your style.
+                Your look, your choice, your experience.
+            </p>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
     <main class="main-content">
 
-        <!-- HEADER -->
+        <form id="jewelleryForm" enctype="multipart/form-data">
 
-        <header class="header">
+            <!-- STEP 01: SELECT CATEGORY -->
+            <section class="section category-section">
 
-            <a href="/" class="brand">
+                <div class="section-heading">
+                    <div class="step-number">01</div>
 
-                <span class="brand-name">ATELIER</span>
+                    <div>
+                        <h2>Choose your jewellery</h2>
+                        <p>Select the jewellery you want to try on.</p>
+                    </div>
+                </div>
 
-                <span class="brand-line"></span>
+                <div class="category-grid">
 
-                <span class="brand-subtitle">
-                    VIRTUAL JEWELLERY EXPERIENCE
-                </span>
+                    <label class="category-card selected">
+                        <input type="radio" name="category" value="necklace" checked>
+                        <span class="category-symbol">◇</span>
+                        <span class="category-name">Necklace</span>
+                        <span class="category-description">Elegant neckpieces</span>
+                    </label>
 
-            </a>
+                    <label class="category-card">
+                        <input type="radio" name="category" value="earrings">
+                        <span class="category-symbol">✧</span>
+                        <span class="category-name">Earrings</span>
+                        <span class="category-description">Everyday to statement</span>
+                    </label>
 
-            <div class="header-heading">
+                    <label class="category-card">
+                        <input type="radio" name="category" value="maang_tikka">
+                        <span class="category-symbol">✺</span>
+                        <span class="category-name">Maang Tikka</span>
+                        <span class="category-description">A traditional accent</span>
+                    </label>
 
-                <p class="eyebrow">
-                    DISCOVER YOUR PERFECT LOOK
-                </p>
+                </div>
+            </section>
 
-                <h1>
-                    Jewellery that feels<br>
-                    <em>made for you.</em>
-                </h1>
-
-                <p class="header-description">
-                    Experience your favourite jewellery virtually.
-                    Upload your photograph, select a jewellery piece
-                    and discover your look.
-                </p>
-
-            </div>
-
-        </header>
-
-
-        <!-- UPLOAD SECTION -->
-
-        <form id="tryOnForm" enctype="multipart/form-data">
-
+            <!-- STEP 02: UPLOAD PHOTOS -->
             <section class="section">
 
                 <div class="section-heading">
-
-                    <span class="step-number">01</span>
+                    <div class="step-number">02</div>
 
                     <div>
-                        <h2>Upload Your Images</h2>
-
-                        <p>
-                            Add your photograph and the jewellery
-                            you wish to try.
-                        </p>
+                        <h2>Upload your photographs</h2>
+                        <p>Upload two clear images to create your preview.</p>
                     </div>
-
                 </div>
-
 
                 <div class="upload-grid">
 
                     <!-- PERSON PHOTO -->
-
                     <div class="upload-card">
 
                         <div class="upload-card-heading">
-
-                            <span class="card-number">
-                                YOUR PHOTOGRAPH
-                            </span>
-
-                            <h3>Your Portrait</h3>
-
-                            <p>
-                                Upload a clear, front-facing photograph.
-                            </p>
-
+                            <div>
+                                <span class="card-number">01 / YOUR PHOTO</span>
+                                <h3>Your photograph</h3>
+                                <p>Use a clear, front-facing photograph.</p>
+                            </div>
                         </div>
 
-
-                        <div class="upload-zone" id="personUploadZone">
+                        <label class="upload-zone" for="personPhoto">
 
                             <input
                                 type="file"
                                 id="personPhoto"
                                 name="person_photo"
-                                accept="image/png,image/jpeg,image/webp"
+                                accept="image/jpeg,image/png,image/webp"
                                 required
                             >
 
-                            <div
-                                class="upload-placeholder"
-                                id="personPlaceholder"
-                            >
+                            <div class="upload-placeholder" id="personPlaceholder">
 
                                 <div class="upload-icon">
-
-                                    <svg viewBox="0 0 24 24">
-
-                                        <path d="M12 16V4"></path>
-
-                                        <path d="M7 9l5-5 5 5"></path>
-
-                                        <path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"></path>
-
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 5v14M5 12h14"/>
                                     </svg>
-
                                 </div>
 
-                                <strong>
-                                    Upload Your Photograph
-                                </strong>
+                                <strong>Upload your photo</strong>
 
                                 <span>
                                     Drag and drop or
-                                    <span class="browse-text">browse</span>
+                                    <span class="browse-text">browse files</span>
                                 </span>
 
-                                <small>
-                                    JPG, PNG or WEBP
-                                </small>
-
+                                <small>JPG, PNG or WEBP · Max 10 MB</small>
                             </div>
-
 
                             <img
                                 id="personPreview"
                                 class="image-preview"
                                 alt="Your uploaded photograph preview"
-                                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3C/svg%3E"
                             >
 
-                            <button
-                                type="button"
-                                class="change-image"
-                                id="changePersonImage"
-                            >
-                                Change Image
-                            </button>
+                            <span class="change-image" id="personChange">
+                                Choose another image
+                            </span>
 
-                        </div>
-
+                        </label>
                     </div>
 
-
                     <!-- JEWELLERY PHOTO -->
-
                     <div class="upload-card">
 
                         <div class="upload-card-heading">
-
-                            <span class="card-number">
-                                JEWELLERY IMAGE
-                            </span>
-
-                            <h3>Your Jewellery</h3>
-
-                            <p>
-                                Upload the jewellery piece you want to try.
-                            </p>
-
+                            <div>
+                                <span class="card-number">02 / YOUR JEWELLERY</span>
+                                <h3>Jewellery piece</h3>
+                                <p>Use a product image on a plain background.</p>
+                            </div>
                         </div>
 
-
-                        <div class="upload-zone" id="jewelleryUploadZone">
+                        <label class="upload-zone" for="jewelleryPhoto">
 
                             <input
                                 type="file"
                                 id="jewelleryPhoto"
                                 name="jewellery_photo"
-                                accept="image/png,image/jpeg,image/webp"
+                                accept="image/jpeg,image/png,image/webp"
                                 required
                             >
 
-                            <div
-                                class="upload-placeholder"
-                                id="jewelleryPlaceholder"
-                            >
+                            <div class="upload-placeholder" id="jewelleryPlaceholder">
 
-                                <div class="upload-icon">
-
-                                    <svg viewBox="0 0 24 24">
-
-                                        <path d="M12 16V4"></path>
-
-                                        <path d="M7 9l5-5 5 5"></path>
-
-                                        <path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"></path>
-
+                                <div class="upload-icon jewellery-icon">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 2.8l2.2 6.9 6.9 2.3-6.9 2.2-2.2 6.9-2.3-6.9-6.9-2.2 6.9-2.3z"/>
                                     </svg>
-
                                 </div>
 
-                                <strong>
-                                    Upload Jewellery Image
-                                </strong>
+                                <strong>Upload jewellery</strong>
 
                                 <span>
                                     Drag and drop or
-                                    <span class="browse-text">browse</span>
+                                    <span class="browse-text">browse files</span>
                                 </span>
 
-                                <small>
-                                    JPG, PNG or WEBP
-                                </small>
-
+                                <small>JPG, PNG or WEBP · Max 10 MB</small>
                             </div>
-
 
                             <img
                                 id="jewelleryPreview"
                                 class="image-preview"
                                 alt="Uploaded jewellery preview"
-                                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3C/svg%3E"
                             >
 
-                            <button
-                                type="button"
-                                class="change-image"
-                                id="changeJewelleryImage"
-                            >
-                                Change Image
-                            </button>
+                            <span class="change-image" id="jewelleryChange">
+                                Choose another image
+                            </span>
 
-                        </div>
-
+                        </label>
                     </div>
 
                 </div>
-
             </section>
-
-
-            <!-- CATEGORY SECTION -->
-
-            <section class="section">
-
-                <div class="section-heading">
-
-                    <span class="step-number">02</span>
-
-                    <div>
-
-                        <h2>Select Jewellery Category</h2>
-
-                        <p>
-                            Choose the jewellery you want to
-                            virtually try on.
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <div class="category-grid">
-
-                    <!-- NECKLACE -->
-
-                    <label class="category-card selected">
-
-                        <input
-                            type="radio"
-                            name="category"
-                            value="necklace"
-                            checked
-                            required
-                        >
-
-                        <span class="category-symbol">♢</span>
-
-                        <span class="category-name">
-                            Necklace
-                        </span>
-
-                        <span class="category-description">
-                            Elegant neck pieces
-                        </span>
-
-                    </label>
-
-
-                    <!-- EARRINGS -->
-
-                    <label class="category-card">
-
-                        <input
-                            type="radio"
-                            name="category"
-                            value="earrings"
-                        >
-
-                        <span class="category-symbol">✧</span>
-
-                        <span class="category-name">
-                            Earrings
-                        </span>
-
-                        <span class="category-description">
-                            Beautiful ear jewellery
-                        </span>
-
-                    </label>
-
-
-                    <!-- MANGLSUTRA -->
-
-                    <label class="category-card">
-
-                        <input
-                            type="radio"
-                            name="category"
-                            value="mangalsutra"
-                        >
-
-                        <span class="category-symbol">❖</span>
-
-                        <span class="category-name">
-                            Mangalsutra
-                        </span>
-
-                        <span class="category-description">
-                            Traditional elegance
-                        </span>
-
-                    </label>
-
-
-                    <!-- MAANG TIKKA -->
-
-                    <label class="category-card">
-
-                        <input
-                            type="radio"
-                            name="category"
-                            value="maang_tikka"
-                        >
-
-                        <span class="category-symbol">◇</span>
-
-                        <span class="category-name">
-                            Maang Tikka
-                        </span>
-
-                        <span class="category-description">
-                            Traditional head jewellery
-                        </span>
-
-                    </label>
-
-                </div>
-
-            </section>
-
 
             <!-- PRIVACY NOTE -->
-
             <div class="privacy-note">
-
                 <span class="privacy-icon">✦</span>
-
-                <span>
-                    Your photographs are used to generate
-                    your virtual jewellery preview.
-                </span>
-
+                Your images are used only to create your virtual preview.
             </div>
 
-
-            <!-- GENERATE BUTTON -->
-
+            <!-- SUBMIT BUTTON -->
             <div class="action-area">
 
                 <button
@@ -397,91 +207,50 @@
                     class="generate-button"
                     id="generateButton"
                 >
-
-                    <span id="buttonText">
-                        Generate My Look
-                    </span>
-
-                    <span class="button-arrow">→</span>
-
+                    <span>Generate My Look</span>
+                    <span class="button-arrow">↗</span>
                 </button>
 
-
                 <p class="action-caption">
-                    Your virtual jewellery experience starts here.
+                    Your style. Your imagination. Your preview.
                 </p>
 
             </div>
 
         </form>
 
-
-        <!-- LOADING SECTION -->
-
-        <section
-            class="loading-section"
-            id="loadingSection"
-        >
+        <!-- LOADING -->
+        <section class="loading-section" id="loadingSection" aria-live="polite">
 
             <div class="loading-spinner"></div>
 
-            <h3>Creating Your Look</h3>
+            <h3>Creating your look</h3>
 
             <p>
-                Please wait while we process your images
-                and generate your jewellery preview.
+                Please wait while we prepare your virtual jewellery preview.
             </p>
 
         </section>
 
+        <!-- ERROR -->
+        <div class="error-message" id="errorMessage" role="alert" hidden></div>
 
-        <!-- ERROR MESSAGE -->
-
-        <div
-            class="error-message"
-            id="errorMessage"
-            role="alert"
-            hidden
-        >
-
-        </div>
-
-
-        <!-- RESULT SECTION -->
-
-        <section
-            class="result-section"
-            id="resultSection"
-            aria-live="polite"
-        >
+        <!-- RESULT -->
+        <section class="result-section" id="resultSection">
 
             <div class="result-heading">
-
-                <p class="eyebrow">
-                    YOUR VIRTUAL LOOK
-                </p>
-
-                <h2>
-                    Made to <em>adorn.</em>
-                </h2>
-
-                <p>
-                    Here is your jewellery try-on preview.
-                </p>
-
+                <p class="eyebrow">YOUR VIRTUAL PREVIEW</p>
+                <h2>A look to <em>remember.</em></h2>
+                <p>Here is your jewellery preview.</p>
             </div>
-
 
             <div class="result-image-container">
-
                 <img
                     id="resultImage"
-                    src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='650'%3E%3Crect width='100%25' height='100%25' fill='%23191713'/%3E%3C/svg%3E"
-                    alt="Your generated jewellery try-on result"
+                    src=""
+                    alt="Your virtual jewellery try-on result"
                 >
-
             </div>
-
 
             <div class="result-actions">
 
@@ -489,11 +258,10 @@
                     id="downloadButton"
                     class="download-button"
                     href="#"
-                    download="atelier-jewellery-preview.png"
+                    download="jewellery-preview.png"
                 >
-                    Download Your Image ↓
+                    Download Preview ↓
                 </a>
-
 
                 <button
                     type="button"
@@ -507,427 +275,327 @@
 
         </section>
 
-
-        <!-- FOOTER -->
-
-        <footer class="footer">
-
-            <div class="footer-brand">
-                ATELIER
-            </div>
-
-            <p>
-                THE ART OF PERSONAL ADORNMENT
-            </p>
-
-            <span>
-                Experience jewellery in a new way.
-            </span>
-
-            <div class="footer-bottom">
-                © 2026 ATELIER. All rights reserved.
-            </div>
-
-        </footer>
-
     </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <div class="footer-brand">VIRTUAL JEWELLERY TRY-ON</div>
+
+        <p>YOUR PERSONAL JEWELLERY EXPERIENCE</p>
+
+        <span>
+            Designed to help you imagine the possibilities.
+        </span>
+
+        <div class="footer-bottom">
+            © 2026 Virtual Jewellery Try-On. All rights reserved.
+        </div>
+
+    </footer>
 
 </div>
 
-
 <!-- JAVASCRIPT -->
-
 <script>
 
-    // GET HTML ELEMENTS
-
-    const form = document.getElementById("tryOnForm");
+    const form = document.getElementById("jewelleryForm");
 
     const personInput = document.getElementById("personPhoto");
-
     const jewelleryInput = document.getElementById("jewelleryPhoto");
 
     const personPreview = document.getElementById("personPreview");
-
     const jewelleryPreview = document.getElementById("jewelleryPreview");
 
     const personPlaceholder = document.getElementById("personPlaceholder");
-
     const jewelleryPlaceholder = document.getElementById("jewelleryPlaceholder");
 
-    const personUploadZone = document.getElementById("personUploadZone");
-
-    const jewelleryUploadZone = document.getElementById("jewelleryUploadZone");
-
-    const changePersonImage = document.getElementById("changePersonImage");
-
-    const changeJewelleryImage = document.getElementById("changeJewelleryImage");
+    const personChange = document.getElementById("personChange");
+    const jewelleryChange = document.getElementById("jewelleryChange");
 
     const generateButton = document.getElementById("generateButton");
 
-    const buttonText = document.getElementById("buttonText");
-
     const loadingSection = document.getElementById("loadingSection");
+    const resultSection = document.getElementById("resultSection");
+    const resultImage = document.getElementById("resultImage");
 
     const errorMessage = document.getElementById("errorMessage");
 
-    const resultSection = document.getElementById("resultSection");
+    // IMAGE VALIDATION
+    function validateImage(file) {
 
-    const resultImage = document.getElementById("resultImage");
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
 
-    const downloadButton = document.getElementById("downloadButton");
+        if (!allowedTypes.includes(file.type)) {
+            throw new Error("Please upload a JPG, PNG or WEBP image.");
+        }
 
-    const tryAgainButton = document.getElementById("tryAgainButton");
-
+        if (file.size > 10 * 1024 * 1024) {
+            throw new Error("Image size must be less than 10 MB.");
+        }
+    }
 
     // IMAGE PREVIEW
+    function setupPreview(input, preview, placeholder, changeLabel) {
 
-    function showPreview(input, preview, placeholder, changeButton) {
+        input.addEventListener("change", function () {
 
-        const file = input.files[0];
+            const file = input.files[0];
 
-        if (!file) {
-            return;
-        }
+            if (!file) return;
 
-        if (!file.type.startsWith("image/")) {
+            try {
 
-            showError("Please select a valid image file.");
+                validateImage(file);
 
-            input.value = "";
+                if (preview.src && preview.src.startsWith("blob:")) {
+                    URL.revokeObjectURL(preview.src);
+                }
 
-            return;
-        }
+                const imageURL = URL.createObjectURL(file);
 
-        const imageURL = URL.createObjectURL(file);
+                preview.src = imageURL;
 
-        preview.src = imageURL;
+                preview.style.display = "block";
+                placeholder.style.display = "none";
+                changeLabel.style.display = "block";
 
-        preview.style.display = "block";
+                hideError();
 
-        placeholder.style.display = "none";
+            } catch (error) {
 
-        changeButton.style.display = "block";
+                input.value = "";
+                preview.style.display = "none";
+                placeholder.style.display = "flex";
+                changeLabel.style.display = "none";
 
-        errorMessage.hidden = true;
-
-    }
-
-
-    // PERSON PHOTO PREVIEW
-
-    personInput.addEventListener("change", function () {
-
-        showPreview(
-            personInput,
-            personPreview,
-            personPlaceholder,
-            changePersonImage
-        );
-
-    });
-
-
-    // JEWELLERY PHOTO PREVIEW
-
-    jewelleryInput.addEventListener("change", function () {
-
-        showPreview(
-            jewelleryInput,
-            jewelleryPreview,
-            jewelleryPlaceholder,
-            changeJewelleryImage
-        );
-
-    });
-
-
-    // CHANGE IMAGE BUTTONS
-
-    changePersonImage.addEventListener("click", function () {
-
-        personInput.click();
-
-    });
-
-
-    changeJewelleryImage.addEventListener("click", function () {
-
-        jewelleryInput.click();
-
-    });
-
-
-    // DRAG AND DROP FUNCTIONALITY
-
-    function setupDragDrop(zone, input, preview, placeholder, changeButton) {
-
-        zone.addEventListener("dragover", function (event) {
-
-            event.preventDefault();
-
-            zone.classList.add("drag-active");
-
-        });
-
-
-        zone.addEventListener("dragleave", function () {
-
-            zone.classList.remove("drag-active");
-
-        });
-
-
-        zone.addEventListener("drop", function (event) {
-
-            event.preventDefault();
-
-            zone.classList.remove("drag-active");
-
-            const file = event.dataTransfer.files[0];
-
-            if (!file || !file.type.startsWith("image/")) {
-
-                showError("Please drop a valid image file.");
-
-                return;
-
+                showError(error.message);
             }
-
-            const dataTransfer = new DataTransfer();
-
-            dataTransfer.items.add(file);
-
-            input.files = dataTransfer.files;
-
-            showPreview(
-                input,
-                preview,
-                placeholder,
-                changeButton
-            );
-
         });
-
     }
 
-
-    setupDragDrop(
-        personUploadZone,
+    setupPreview(
         personInput,
         personPreview,
         personPlaceholder,
-        changePersonImage
+        personChange
     );
 
-
-    setupDragDrop(
-        jewelleryUploadZone,
+    setupPreview(
         jewelleryInput,
         jewelleryPreview,
         jewelleryPlaceholder,
-        changeJewelleryImage
+        jewelleryChange
     );
 
-
-    // CATEGORY CARD SELECTION
-
+    // CATEGORY SELECTION
     const categoryCards = document.querySelectorAll(".category-card");
 
-    categoryCards.forEach(function (card) {
+    categoryCards.forEach(card => {
 
-        card.addEventListener("change", function () {
+        const radio = card.querySelector("input[type='radio']");
 
-            categoryCards.forEach(function (item) {
+        radio.addEventListener("change", function () {
 
+            categoryCards.forEach(item => {
                 item.classList.remove("selected");
-
             });
 
             card.classList.add("selected");
-
         });
-
     });
 
+    // DRAG AND DROP
+    function setupDragDrop(input) {
 
-    // SHOW ERROR MESSAGE
+        const zone = input.closest(".upload-zone");
 
+        ["dragenter", "dragover"].forEach(eventName => {
+
+            zone.addEventListener(eventName, event => {
+                event.preventDefault();
+                zone.classList.add("drag-active");
+            });
+        });
+
+        ["dragleave", "drop"].forEach(eventName => {
+
+            zone.addEventListener(eventName, event => {
+                event.preventDefault();
+                zone.classList.remove("drag-active");
+            });
+        });
+
+        zone.addEventListener("drop", event => {
+
+            const files = event.dataTransfer.files;
+
+            if (!files.length) return;
+
+            const transfer = new DataTransfer();
+            transfer.items.add(files[0]);
+
+            input.files = transfer.files;
+
+            input.dispatchEvent(new Event("change", {
+                bubbles: true
+            }));
+        });
+    }
+
+    setupDragDrop(personInput);
+    setupDragDrop(jewelleryInput);
+
+    // ERROR HANDLING
     function showError(message) {
 
         errorMessage.textContent = message;
-
         errorMessage.hidden = false;
 
         errorMessage.scrollIntoView({
             behavior: "smooth",
             block: "center"
         });
-
     }
 
+    function hideError() {
 
-    // FORM SUBMISSION
+        errorMessage.textContent = "";
+        errorMessage.hidden = true;
+    }
 
+    // GENERATE VIRTUAL TRY-ON
     form.addEventListener("submit", async function (event) {
 
         event.preventDefault();
 
-        errorMessage.hidden = true;
+        hideError();
 
-
-        // CHECK BOTH IMAGES
-
-        if (!personInput.files[0]) {
-
-            showError("Please upload your photograph first.");
-
-            return;
-
-        }
-
-
-        if (!jewelleryInput.files[0]) {
-
-            showError("Please upload a jewellery image.");
-
-            return;
-
-        }
-
-
-        // CHECK CATEGORY
+        const personFile = personInput.files[0];
+        const jewelleryFile = jewelleryInput.files[0];
 
         const selectedCategory = document.querySelector(
             'input[name="category"]:checked'
         );
 
-
-        if (!selectedCategory) {
-
-            showError("Please select a jewellery category.");
-
+        if (!personFile || !jewelleryFile) {
+            showError("Please upload both photographs.");
             return;
-
         }
 
-
-        // PREPARE FORM DATA
-
-        const formData = new FormData(form);
-
-
-        // SHOW LOADING SECTION
-
-        generateButton.disabled = true;
-
-        buttonText.textContent = "Creating Your Look...";
-
-        loadingSection.style.display = "block";
-
-        resultSection.style.display = "none";
-
-
-        loadingSection.scrollIntoView({
-            behavior: "smooth",
-            block: "center"
-        });
-
+        if (!selectedCategory) {
+            showError("Please select a jewellery category.");
+            return;
+        }
 
         try {
 
-            // SEND REQUEST TO FLASK BACKEND
+            validateImage(personFile);
+            validateImage(jewelleryFile);
 
-            const response = await fetch(
-                "/api/jewellery-try-on",
-                {
-                    method: "POST",
-                    body: formData
-                }
-            );
+        } catch (error) {
 
+            showError(error.message);
+            return;
+        }
 
-            // GET JSON RESPONSE
+        const formData = new FormData();
+
+        formData.append("person_photo", personFile);
+        formData.append("jewellery_photo", jewelleryFile);
+        formData.append("category", selectedCategory.value);
+
+        generateButton.disabled = true;
+
+        generateButton.innerHTML = `
+            <span>Creating your look...</span>
+        `;
+
+        loadingSection.style.display = "block";
+        resultSection.style.display = "none";
+
+        try {
+
+            const response = await fetch("/api/jewellery-try-on", {
+                method: "POST",
+                body: formData
+            });
 
             const data = await response.json();
 
-
             if (!response.ok || !data.success) {
-
                 throw new Error(
-                    data.error || "Unable to generate your jewellery preview."
+                    data.error || "Unable to generate your preview."
                 );
-
             }
 
-
-            // DISPLAY GENERATED IMAGE
+            if (!data.result_url) {
+                throw new Error("The server did not return a result image.");
+            }
 
             resultImage.src = data.result_url;
 
-
-            // ENABLE DOWNLOAD BUTTON
-
-            downloadButton.href = data.result_url;
-
-
-            // HIDE LOADING
-
-            loadingSection.style.display = "none";
-
-
-            // SHOW RESULT
-
             resultSection.style.display = "block";
 
+            document.getElementById("downloadButton").href =
+                data.result_url;
 
             resultSection.scrollIntoView({
                 behavior: "smooth",
                 block: "start"
             });
 
+        } catch (error) {
 
-        }
+            showError(error.message);
 
-        catch (error) {
+        } finally {
 
             loadingSection.style.display = "none";
 
-            showError(
-                error.message || "Something went wrong. Please try again."
-            );
-
-        }
-
-        finally {
-
             generateButton.disabled = false;
 
-            buttonText.textContent = "Generate My Look";
-
+            generateButton.innerHTML = `
+                <span>Generate My Look</span>
+                <span class="button-arrow">↗</span>
+            `;
         }
-
     });
 
+    // TRY AGAIN
+    document.getElementById("tryAgainButton").addEventListener(
+        "click",
+        function () {
 
-    // TRY ANOTHER LOOK
+            resultSection.style.display = "none";
 
-    tryAgainButton.addEventListener("click", function () {
+            form.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+    );
 
-        resultSection.style.display = "none";
+    // CLEAN UP PREVIEW URLS
+    window.addEventListener("beforeunload", function () {
 
-        errorMessage.hidden = true;
+        if (personPreview.src.startsWith("blob:")) {
+            URL.revokeObjectURL(personPreview.src);
+        }
 
-        form.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-
+        if (jewelleryPreview.src.startsWith("blob:")) {
+            URL.revokeObjectURL(jewelleryPreview.src);
+        }
     });
 
 </script>
 
 </body>
 </html>
+
 
 
