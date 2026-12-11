@@ -1,763 +1,296 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Jewellery Virtual Try-On</title>
+  
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='Jewellery_try_on.css') }}">
+          href="{{ url_for('static', filename='virtual_try_on.css') }}">
 </head>
 
 <body>
 
-    <main class="container">
+    <main class="page">
 
-        <header class="header">
-            <h1>Jewellery Virtual Try-On</h1>
-            <p>Upload your photo and jewellery to create a virtual preview.</p>
+        <header class="site-header">
+            <a class="brand" href="/">ATELIER<span>.</span></a>
+            <span class="header-note">JEWELLERY VIRTUAL TRY-ON</span>
         </header>
 
-        <form id="tryOnForm">
+        <section class="intro">
+            <p class="eyebrow">YOUR STYLE, YOUR WAY</p>
 
-            <!-- Person Photo -->
+            <h1>
+                Try it on before
+                <br>
+                <span>you make it yours.</span>
+            </h1>
 
-            <div class="field">
+            <p class="intro-copy">
+                Upload your photo and a jewellery image to preview
+                how the piece may look on you.
+            </p>
+        </section>
 
-                <label for="person_photo">
-                    1. Upload Your Photo
-                </label>
+        <section class="workspace">
 
-                <input
-                    type="file"
-                    id="person_photo"
-                    name="person_photo"
-                    accept="image/jpeg,image/png,image/webp"
-                    required
-                >
+            <!-- UPLOAD FORM -->
 
-                <img
-                    id="personPreview"
-                    class="preview"
-                    alt="Your uploaded photo"
-                >
+            <form id="tryOnForm"
+                  class="upload-panel"
+                  enctype="multipart/form-data">
 
-            </div>
+                <div class="field">
 
+                    <label for="personPhoto">
+                        1. Upload your photo
+                    </label>
 
-            <!-- Jewellery Photo -->
+                    <p class="hint">
+                        Use a clear, front-facing photo with your face visible.
+                    </p>
 
-            <div class="field">
+                    <label class="upload-box" for="personPhoto">
 
-                <label for="jewellery_photo">
-                    2. Upload Jewellery Image
-                </label>
-
-                <input
-                    type="file"
-                    id="jewellery_photo"
-                    name="jewellery_photo"
-                    accept="image/jpeg,image/png,image/webp"
-                    required
-                >
-
-                <p class="hint">
-                    For better results, upload a clear jewellery image
-                    with a plain background.
-                </p>
-
-            </div>
-
-
-            <!-- Jewellery Category -->
-
-            <div class="field">
-
-                <label for="category">
-                    3. Select Jewellery Category
-                </label>
-
-                <select id="category" name="category" required>
-
-                    <option value="necklace">Necklace</option>
-
-                    <option value="earrings">Earrings</option>
-
-                    <option value="maang_tikka">Maang Tikka</option>
-
-                </select>
-
-            </div>
-
-
-            <!-- Background Editor -->
-
-            <section id="editor" class="editor">
-
-                <h2>Jewellery Background Editor</h2>
-
-                <p class="hint">
-                    OpenCV has attempted to remove the background.
-                    Use the eraser to remove any remaining unwanted areas.
-                </p>
-
-                <div class="canvas-wrapper">
-
-                    <canvas id="jewelleryCanvas"></canvas>
-
-                </div>
-
-                <div class="toolbar">
-
-                    <div class="brush-control">
-
-                        <label for="brushSize">
-                            Eraser Size
-                        </label>
-
-                        <input
-                            type="range"
-                            id="brushSize"
-                            min="5"
-                            max="100"
-                            value="25"
+                        <img
+                            id="personPreview"
+                            class="preview"
+                            alt="Your photo preview"
+                            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='360'%3E%3Crect width='100%25' height='100%25' fill='%23f0ece5'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23877f73' font-size='18' font-family='Arial'%3EYour photo preview%3C/text%3E%3C/svg%3E"
                         >
 
-                    </div>
+                        <span class="upload-action">
+                            Choose your photo
+                        </span>
 
-                    <button
-                        type="button"
-                        id="resetButton"
-                        class="secondary-button"
+                    </label>
+
+                    <input
+                        id="personPhoto"
+                        name="person_photo"
+                        type="file"
+                        accept="image/*"
+                        required
                     >
-                        Reset Image
-                    </button>
 
                 </div>
+
+
+                <div class="field">
+
+                    <label for="jewelleryPhoto">
+                        2. Upload jewellery
+                    </label>
+
+                    <p class="hint">
+                        Choose a clear image of the jewellery item.
+                    </p>
+
+                    <label class="upload-box" for="jewelleryPhoto">
+
+                        <img
+                            id="jewelleryPreview"
+                            class="preview"
+                            alt="Jewellery preview"
+                            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='360'%3E%3Crect width='100%25' height='100%25' fill='%23f0ece5'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23877f73' font-size='18' font-family='Arial'%3EJewellery preview%3C/text%3E%3C/svg%3E"
+                        >
+
+                        <span class="upload-action">
+                            Choose jewellery image
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="jewelleryPhoto"
+                        name="jewellery_photo"
+                        type="file"
+                        accept="image/*"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="field category-field">
+
+                    <label for="category">
+                        3. Select jewellery type
+                    </label>
+
+                    <select id="category" name="category" required>
+
+                        <option value="necklace">Necklace</option>
+
+                        <option value="mangalsutra">
+                            Mangalsutra
+                        </option>
+
+                        <option value="earrings">
+                            Earrings
+                        </option>
+
+                        <option value="maang_tikka">
+                            Maang Tikka
+                        </option>
+
+                    </select>
+
+                    <p class="hint">
+                        This version supports necklace, mangalsutra,
+                        earrings and maang tikka.
+                    </p>
+
+                </div>
+
+
+                <button id="submitButton" type="submit">
+                    Generate my try-on
+                </button>
+
+                <p id="statusMessage" class="status" role="status"></p>
+
+            </form>
+
+
+            <!-- RESULT SECTION -->
+
+            <section class="result-panel" aria-live="polite">
+
+                <p class="eyebrow">YOUR PREVIEW</p>
+
+                <h2>See how it looks</h2>
+
+                <div class="result-image-container">
+
+                    <img
+                        id="resultImage"
+                        alt="Your virtual jewellery try-on result"
+                        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='700'%3E%3Crect width='100%25' height='100%25' fill='%23f0ece5'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23877f73' font-size='20' font-family='Arial'%3EYour result will appear here%3C/text%3E%3C/svg%3E"
+                    >
+
+                </div>
+
+
+                <a
+                    id="downloadButton"
+                    class="download-button disabled"
+                    href="#"
+                    download="atelier-jewellery-preview.png"
+                    aria-disabled="true"
+                >
+                    Download result
+                </a>
+
+                <p class="disclaimer">
+                    This is an approximate 2D preview,
+                    not a photorealistic 3D fitting.
+                </p>
 
             </section>
 
-
-            <!-- Status Message -->
-
-            <div
-                id="message"
-                class="message"
-                role="status"
-                aria-live="polite">
-            </div>
-
-
-            <!-- Try On Button -->
-
-            <button
-                type="submit"
-                id="tryOnButton"
-                class="primary-button">
-
-                Try On Jewellery
-
-            </button>
-
-        </form>
-
-
-        <!-- Result -->
-
-        <section id="result" class="result">
-
-            <h2>Your Try-On Result</h2>
-
-            <img
-                id="resultImage"
-                alt="Jewellery try-on result"
-            >
-
-            <a
-                id="downloadButton"
-                class="download-button"
-                download="jewellery_try_on.jpg">
-
-                Download Result
-
-            </a>
-
         </section>
+
+
+        <footer>
+            ATELIER · A jewellery preview experience
+        </footer>
 
     </main>
 
 
-    <script>
+    <!-- JAVASCRIPT -->
 
-        // =========================================
-        // ELEMENTS
-        // =========================================
+    <script>
 
         const form = document.getElementById("tryOnForm");
 
-        const personInput = document.getElementById("person_photo");
+        const personInput =
+            document.getElementById("personPhoto");
 
-        const jewelleryInput = document.getElementById("jewellery_photo");
+        const jewelleryInput =
+            document.getElementById("jewelleryPhoto");
 
-        const personPreview = document.getElementById("personPreview");
+        const personPreview =
+            document.getElementById("personPreview");
 
-        const editor = document.getElementById("editor");
+        const jewelleryPreview =
+            document.getElementById("jewelleryPreview");
 
-        const canvas = document.getElementById("jewelleryCanvas");
+        const resultImage =
+            document.getElementById("resultImage");
 
-        const ctx = canvas.getContext("2d");
+        const downloadButton =
+            document.getElementById("downloadButton");
 
-        const message = document.getElementById("message");
+        const statusMessage =
+            document.getElementById("statusMessage");
 
-        const tryOnButton = document.getElementById("tryOnButton");
-
-        const result = document.getElementById("result");
-
-        const resultImage = document.getElementById("resultImage");
-
-        const downloadButton = document.getElementById("downloadButton");
-
-        const brushSize = document.getElementById("brushSize");
-
-        const resetButton = document.getElementById("resetButton");
+        const submitButton =
+            document.getElementById("submitButton");
 
 
-        // =========================================
-        // VARIABLES
-        // =========================================
+        // Show uploaded image preview
 
-        let originalTransparentImage = null;
+        function showPreview(input, imageElement) {
 
-        let isDrawing = false;
+            const file = input.files && input.files[0];
 
-        let lastX = 0;
+            if (file) {
 
-        let lastY = 0;
-
-        let processingBackground = false;
-
-        let personPreviewURL = null;
-
-        let jewelleryPreviewURL = null;
-
-        let resultPreviewURL = null;
-
-
-        // =========================================
-        // MESSAGE FUNCTIONS
-        // =========================================
-
-        function showMessage(text, type = "info") {
-
-            message.textContent = text;
-
-            message.className = "message " + type;
-
-            message.style.display = "block";
-
-        }
-
-
-        function hideMessage() {
-
-            message.style.display = "none";
-
-        }
-
-
-        // =========================================
-        // SAFE JSON RESPONSE
-        // =========================================
-
-        async function getJSONResponse(response) {
-
-            const responseText = await response.text();
-
-            let data;
-
-            try {
-
-                data = responseText
-                    ? JSON.parse(responseText)
-                    : {};
-
-            } catch (error) {
-
-                throw new Error(
-                    `Invalid server response. HTTP ${response.status}.`
-                );
-
-            }
-
-            if (!response.ok) {
-
-                throw new Error(
-                    data.message || `Request failed: ${response.status}`
-                );
-
-            }
-
-            return data;
-
-        }
-
-
-        // =========================================
-        // FILE VALIDATION
-        // =========================================
-
-        function validateFile(file) {
-
-            if (!file) {
-
-                throw new Error("Please select an image.");
-
-            }
-
-            const allowedTypes = [
-                "image/jpeg",
-                "image/png",
-                "image/webp"
-            ];
-
-            if (!allowedTypes.includes(file.type)) {
-
-                throw new Error(
-                    "Please upload JPG, PNG or WEBP images."
-                );
-
-            }
-
-            if (file.size > 10 * 1024 * 1024) {
-
-                throw new Error(
-                    "Each image must be smaller than 10 MB."
-                );
+                imageElement.src = URL.createObjectURL(file);
 
             }
 
         }
 
 
-        // =========================================
-        // PERSON IMAGE PREVIEW
-        // =========================================
+        personInput.addEventListener("change", () => {
 
-        personInput.addEventListener("change", function() {
-
-            hideMessage();
-
-            result.style.display = "none";
-
-            const file = personInput.files[0];
-
-            if (!file) return;
-
-            try {
-
-                validateFile(file);
-
-                if (personPreviewURL) {
-                    URL.revokeObjectURL(personPreviewURL);
-                }
-
-                personPreviewURL = URL.createObjectURL(file);
-
-                personPreview.src = personPreviewURL;
-
-                personPreview.style.display = "block";
-
-            } catch (error) {
-
-                personInput.value = "";
-
-                showMessage(error.message, "error");
-
-            }
+            showPreview(personInput, personPreview);
 
         });
 
 
-        // =========================================
-        // AUTOMATIC BACKGROUND REMOVAL
-        // =========================================
+        jewelleryInput.addEventListener("change", () => {
 
-        jewelleryInput.addEventListener("change", async function() {
-
-            hideMessage();
-
-            result.style.display = "none";
-
-            editor.style.display = "none";
-
-            originalTransparentImage = null;
-
-            if (jewelleryPreviewURL) {
-                URL.revokeObjectURL(jewelleryPreviewURL);
-                jewelleryPreviewURL = null;
-            }
-
-            const file = jewelleryInput.files[0];
-
-            if (!file) return;
-
-            try {
-
-                validateFile(file);
-
-                processingBackground = true;
-
-                tryOnButton.disabled = true;
-
-                showMessage(
-                    "Removing jewellery background using OpenCV...",
-                    "info"
-                );
-
-                const formData = new FormData();
-
-                formData.append("jewellery_photo", file);
-
-                const response = await fetch(
-                    "/api/remove-background",
-                    {
-                        method: "POST",
-                        body: formData
-                    }
-                );
-
-                if (!response.ok) {
-
-                    const data = await getJSONResponse(response);
-
-                    throw new Error(
-                        data.message || "Background removal failed."
-                    );
-
-                }
-
-                const imageBlob = await response.blob();
-
-                jewelleryPreviewURL = URL.createObjectURL(imageBlob);
-
-                originalTransparentImage = new Image();
-
-                originalTransparentImage.src = jewelleryPreviewURL;
-
-                await new Promise((resolve, reject) => {
-
-                    originalTransparentImage.onload = resolve;
-
-                    originalTransparentImage.onerror = reject;
-
-                });
-
-                canvas.width = originalTransparentImage.naturalWidth;
-
-                canvas.height = originalTransparentImage.naturalHeight;
-
-                resetCanvas();
-
-                editor.style.display = "block";
-
-                showMessage(
-                    "Background removal completed. You can correct the image now.",
-                    "success"
-                );
-
-            } catch (error) {
-
-                showMessage(error.message, "error");
-
-                editor.style.display = "none";
-
-                jewelleryInput.value = "";
-
-                originalTransparentImage = null;
-
-            } finally {
-
-                processingBackground = false;
-
-                tryOnButton.disabled = false;
-
-            }
+            showPreview(jewelleryInput, jewelleryPreview);
 
         });
 
 
-        // =========================================
-        // RESET CANVAS
-        // =========================================
+        // Submit form and call Flask API
 
-        function resetCanvas() {
-
-            if (!originalTransparentImage) return;
-
-            ctx.clearRect(
-                0,
-                0,
-                canvas.width,
-                canvas.height
-            );
-
-            ctx.drawImage(
-                originalTransparentImage,
-                0,
-                0,
-                canvas.width,
-                canvas.height
-            );
-
-        }
-
-
-        resetButton.addEventListener("click", function() {
-
-            resetCanvas();
-
-            showMessage(
-                "Original background-removal result restored.",
-                "info"
-            );
-
-        });
-
-
-        // =========================================
-        // CANVAS POSITION
-        // =========================================
-
-        function getCanvasPosition(event) {
-
-            const rect = canvas.getBoundingClientRect();
-
-            const scaleX = canvas.width / rect.width;
-
-            const scaleY = canvas.height / rect.height;
-
-            return {
-
-                x: (event.clientX - rect.left) * scaleX,
-
-                y: (event.clientY - rect.top) * scaleY
-
-            };
-
-        }
-
-
-        // =========================================
-        // ERASER
-        // =========================================
-
-        function eraseAt(x, y) {
-
-            const rect = canvas.getBoundingClientRect();
-
-            const scale = canvas.width / rect.width;
-
-            const radius = Number(brushSize.value) * scale / 2;
-
-            ctx.save();
-
-            ctx.globalCompositeOperation = "destination-out";
-
-            ctx.beginPath();
-
-            ctx.arc(
-                x,
-                y,
-                radius,
-                0,
-                Math.PI * 2
-            );
-
-            ctx.fill();
-
-            ctx.restore();
-
-        }
-
-
-        canvas.addEventListener("pointerdown", function(event) {
-
-            if (!originalTransparentImage) return;
-
-            isDrawing = true;
-
-            canvas.setPointerCapture(event.pointerId);
-
-            const position = getCanvasPosition(event);
-
-            lastX = position.x;
-
-            lastY = position.y;
-
-            eraseAt(lastX, lastY);
-
-        });
-
-
-        canvas.addEventListener("pointermove", function(event) {
-
-            if (!isDrawing) return;
-
-            const position = getCanvasPosition(event);
-
-            const rect = canvas.getBoundingClientRect();
-
-            const scale = canvas.width / rect.width;
-
-            const radius = Number(brushSize.value) * scale / 2;
-
-            ctx.save();
-
-            ctx.globalCompositeOperation = "destination-out";
-
-            ctx.lineWidth = radius * 2;
-
-            ctx.lineCap = "round";
-
-            ctx.lineJoin = "round";
-
-            ctx.beginPath();
-
-            ctx.moveTo(lastX, lastY);
-
-            ctx.lineTo(position.x, position.y);
-
-            ctx.stroke();
-
-            ctx.restore();
-
-            lastX = position.x;
-
-            lastY = position.y;
-
-        });
-
-
-        function stopDrawing() {
-
-            isDrawing = false;
-
-        }
-
-
-        canvas.addEventListener("pointerup", stopDrawing);
-
-        canvas.addEventListener("pointercancel", stopDrawing);
-
-        canvas.addEventListener("lostpointercapture", stopDrawing);
-
-
-        // =========================================
-        // CONVERT CANVAS TO PNG
-        // =========================================
-
-        function canvasToBlob() {
-
-            return new Promise((resolve, reject) => {
-
-                canvas.toBlob(function(blob) {
-
-                    if (blob) {
-
-                        resolve(blob);
-
-                    } else {
-
-                        reject(
-                            new Error("Could not prepare jewellery image.")
-                        );
-
-                    }
-
-                }, "image/png");
-
-            });
-
-        }
-
-
-        // =========================================
-        // JEWELLERY TRY-ON
-        // =========================================
-
-        form.addEventListener("submit", async function(event) {
+        form.addEventListener("submit", async (event) => {
 
             event.preventDefault();
 
-            hideMessage();
+            if (!personInput.files[0] ||
+                !jewelleryInput.files[0]) {
 
-            result.style.display = "none";
+                statusMessage.textContent =
+                    "Please upload both images.";
+
+                return;
+
+            }
+
+
+            const formData = new FormData(form);
+
+            submitButton.disabled = true;
+
+            submitButton.textContent =
+                "Creating preview...";
+
+            statusMessage.textContent =
+                "Please wait. Processing your images...";
+
 
             try {
-
-                const personFile = personInput.files[0];
-
-                if (!personFile) {
-
-                    throw new Error("Please upload your photo.");
-
-                }
-
-                if (!jewelleryInput.files[0]) {
-
-                    throw new Error("Please upload a jewellery image.");
-
-                }
-
-                validateFile(personFile);
-
-                if (processingBackground) {
-
-                    throw new Error(
-                        "Background removal is still processing."
-                    );
-
-                }
-
-                if (!originalTransparentImage) {
-
-                    throw new Error(
-                        "Please upload the jewellery image again."
-                    );
-
-                }
-
-                tryOnButton.disabled = true;
-
-                tryOnButton.textContent = "Generating Preview...";
-
-                showMessage(
-                    "Generating jewellery try-on preview...",
-                    "info"
-                );
-
-                const transparentBlob = await canvasToBlob();
-
-                const formData = new FormData();
-
-                formData.append(
-                    "person_photo",
-                    personFile
-                );
-
-                formData.append(
-                    "jewellery_photo",
-                    transparentBlob,
-                    "jewellery_transparent.png"
-                );
-
-                formData.append(
-                    "category",
-                    document.getElementById("category").value
-                );
 
                 const response = await fetch(
                     "/api/jewellery-try-on",
@@ -767,42 +300,50 @@
                     }
                 );
 
-                const data = await getJSONResponse(response);
 
-                if (!data.success) {
+                const data = await response.json();
+
+
+                if (!response.ok || !data.success) {
 
                     throw new Error(
-                        data.message || "Try-on failed."
+                        data.error ||
+                        "Unable to generate the preview."
                     );
 
                 }
 
-                if (resultPreviewURL) {
-                    URL.revokeObjectURL(resultPreviewURL);
-                }
 
-                resultPreviewURL = data.result_url;
+                // Display generated result
 
                 resultImage.src = data.result_url;
 
+
+                // Enable download button
+
                 downloadButton.href = data.result_url;
 
-                result.style.display = "block";
+                downloadButton.classList.remove("disabled");
 
-                showMessage(
-                    "Jewellery try-on completed successfully!",
-                    "success"
-                );
+                downloadButton.removeAttribute("aria-disabled");
+
+
+                statusMessage.textContent =
+                    "Your jewellery preview is ready.";
+
 
             } catch (error) {
 
-                showMessage(error.message, "error");
+                statusMessage.textContent =
+                    error.message ||
+                    "Something went wrong. Please try again.";
 
             } finally {
 
-                tryOnButton.disabled = false;
+                submitButton.disabled = false;
 
-                tryOnButton.textContent = "Try On Jewellery";
+                submitButton.textContent =
+                    "Generate my try-on";
 
             }
 
@@ -812,3 +353,4 @@
 
 </body>
 </html>
+
