@@ -2,6 +2,6 @@ Flask
 mediapipe==0.10.21
 numpy==1.26.4
 Pillow
-rembg==2.0.67
-onnxruntime
+opencv-python-headless==4.11.0.86
 gunicorn
+
