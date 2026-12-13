@@ -8,32 +8,64 @@ from pathlib import Path
 import cv2
 import mediapipe as mp
 import numpy as np
-from PIL import Image, ImageOps, UnidentifiedImageError
-from flask import Flask, jsonify, request, render_template, send_file, url_for
 
-# Keep CPU/memory use reasonable on small Render instances.
+from PIL import (
+    Image,
+    ImageOps,
+    ImageFilter,
+    UnidentifiedImageError
+)
+
+from flask import (
+    Flask,
+    jsonify,
+    request,
+    render_template,
+    send_file,
+    url_for
+)
+
+
+# ==========================================================
+# 1. PROJECT CONFIGURATION
+# ==========================================================
+
 cv2.setNumThreads(1)
 
 BASE_DIR = Path(__file__).resolve().parent
+
 GENERATED_DIR = BASE_DIR / "static" / "generated"
 GENERATED_DIR.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__)
+
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
 MAX_IMAGE_DIMENSION = 720
+
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
-VALID_CATEGORIES = {"necklace", "earrings", "maang_tikka"}
+
+VALID_CATEGORIES = {
+    "necklace",
+    "earrings",
+    "maang_tikka"
+}
 
 logging.basicConfig(level=logging.INFO)
+
 logger = logging.getLogger("jewellery_try_on")
 
 face_mesh = None
 face_mesh_lock = threading.RLock()
 
 
+# ==========================================================
+# 2. API ERROR RESPONSE
+# ==========================================================
+
 def api_error(message, status=400):
+
     return jsonify({
         "success": False,
         "error": message,
@@ -41,16 +73,28 @@ def api_error(message, status=400):
     }), status
 
 
+# ==========================================================
+# 3. IMAGE UPLOAD AND VALIDATION
+# ==========================================================
+
 def allowed_file(filename):
-    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower()
+        in ALLOWED_EXTENSIONS
+    )
 
 
 def load_uploaded_image(upload, preserve_alpha=False):
+
     if upload is None or not upload.filename:
         raise ValueError("Please upload both photographs.")
 
     if not allowed_file(upload.filename):
-        raise ValueError("Only JPG, JPEG, PNG and WEBP images are supported.")
+        raise ValueError(
+            "Only JPG, JPEG, PNG and WEBP images are supported."
+        )
 
     raw = upload.read(MAX_FILE_SIZE + 1)
 
@@ -58,14 +102,23 @@ def load_uploaded_image(upload, preserve_alpha=False):
         raise ValueError("The uploaded image is empty.")
 
     if len(raw) > MAX_FILE_SIZE:
-        raise ValueError("Each image must be 5 MB or smaller.")
+        raise ValueError(
+            "Each image must be 5 MB or smaller."
+        )
 
     try:
+
         image = Image.open(BytesIO(raw))
+
         image = ImageOps.exif_transpose(image)
+
         image.load()
 
-        image = image.convert("RGBA" if preserve_alpha else "RGB")
+        if preserve_alpha:
+            image = image.convert("RGBA")
+        else:
+            image = image.convert("RGB")
+
         image.thumbnail(
             (MAX_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION),
             Image.Resampling.LANCZOS
@@ -78,67 +131,105 @@ def load_uploaded_image(upload, preserve_alpha=False):
         OSError,
         Image.DecompressionBombError
     ):
+
         raise ValueError(
             "The uploaded file is not a valid supported image."
         )
 
 
+# ==========================================================
+# 4. MEDIAPIPE FACE DETECTION
+# ==========================================================
+
 def get_face_mesh():
+
     global face_mesh
 
     if face_mesh is None:
+
         with face_mesh_lock:
+
             if face_mesh is None:
-                logger.info("Initializing MediaPipe Face Mesh...")
+
+                logger.info("Initializing MediaPipe Face Mesh")
 
                 face_mesh = mp.solutions.face_mesh.FaceMesh(
+
                     static_image_mode=True,
+
                     max_num_faces=1,
+
                     refine_landmarks=True,
+
                     min_detection_confidence=0.5
+
                 )
 
-                logger.info("MediaPipe Face Mesh initialized.")
+                logger.info("MediaPipe initialized successfully")
 
     return face_mesh
 
 
 def get_face_landmarks(person_image):
 
-    rgb = np.asarray(person_image.convert("RGB"))
+    rgb = np.asarray(
+        person_image.convert("RGB")
+    )
 
     with face_mesh_lock:
+
         results = get_face_mesh().process(rgb)
 
     if not results.multi_face_landmarks:
+
         raise ValueError(
             "No face detected. Upload a clear, front-facing photo."
         )
 
-    h, w = rgb.shape[:2]
+    height, width = rgb.shape[:2]
+
     face = results.multi_face_landmarks[0].landmark
 
-    indices = (10, 152, 234, 454, 127, 356, 168, 6)
+    indices = (
+        10,    # Forehead
+        152,   # Chin
+        234,   # Left cheek
+        454,   # Right cheek
+        127,   # Left temple-side landmark
+        356,   # Right temple-side landmark
+        168,   # Nose bridge
+        6
+    )
 
     points = {}
 
-    for idx in indices:
-        p = face[idx]
+    for index in indices:
 
-        points[idx] = (
-            max(0, min(w - 1, int(p.x * w))),
-            max(0, min(h - 1, int(p.y * h)))
-        )
+        landmark = face[index]
+
+        x = int(landmark.x * width)
+        y = int(landmark.y * height)
+
+        x = max(0, min(width - 1, x))
+        y = max(0, min(height - 1, y))
+
+        points[index] = (x, y)
 
     return points
 
 
-def _alpha_bbox(image):
+# ==========================================================
+# 5. JEWELLERY BACKGROUND REMOVAL
+# ==========================================================
+
+def alpha_bbox(image):
 
     alpha = image.getchannel("A")
+
     bbox = alpha.getbbox()
 
     if bbox is None:
+
         raise ValueError(
             "No visible jewellery found in the uploaded image."
         )
@@ -147,70 +238,125 @@ def _alpha_bbox(image):
 
 
 def remove_background_opencv(image):
-    """Return a cropped RGBA product image."""
+
+    """
+    Removes the background using GrabCut.
+
+    Existing transparent PNG images retain their transparency.
+    """
 
     image = image.convert("RGBA")
+
     alpha = image.getchannel("A")
 
     # Preserve existing transparency.
+
     if alpha.getextrema()[0] < 255:
-        return image.crop(_alpha_bbox(image))
 
-    rgb = np.asarray(image.convert("RGB"))
-    bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+        return image.crop(alpha_bbox(image))
 
-    h, w = bgr.shape[:2]
+    rgb = np.asarray(
+        image.convert("RGB")
+    )
 
-    if w < 30 or h < 30:
-        raise ValueError("The jewellery image is too small.")
+    bgr = cv2.cvtColor(
+        rgb,
+        cv2.COLOR_RGB2BGR
+    )
 
-    margin_x = max(1, int(w * 0.03))
-    margin_y = max(1, int(h * 0.03))
+    height, width = bgr.shape[:2]
+
+    if width < 30 or height < 30:
+
+        raise ValueError(
+            "The jewellery image is too small."
+        )
+
+    margin_x = max(1, int(width * 0.03))
+    margin_y = max(1, int(height * 0.03))
 
     rect = (
         margin_x,
         margin_y,
-        max(1, w - 2 * margin_x),
-        max(1, h - 2 * margin_y)
+        max(1, width - 2 * margin_x),
+        max(1, height - 2 * margin_y)
     )
 
-    mask = np.zeros((h, w), np.uint8)
+    mask = np.zeros(
+        (height, width),
+        np.uint8
+    )
 
-    bg_model = np.zeros((1, 65), np.float64)
-    fg_model = np.zeros((1, 65), np.float64)
+    bg_model = np.zeros(
+        (1, 65),
+        np.float64
+    )
+
+    fg_model = np.zeros(
+        (1, 65),
+        np.float64
+    )
 
     try:
+
         cv2.grabCut(
+
             bgr,
+
             mask,
+
             rect,
+
             bg_model,
+
             fg_model,
-            2,
+
+            3,
+
             cv2.GC_INIT_WITH_RECT
+
         )
 
     except cv2.error:
+
         logger.exception("GrabCut failed")
 
         raise ValueError(
-            "Could not separate jewellery from its background. "
-            "Try a clear product photo or a transparent PNG."
+            "Could not remove the jewellery background. "
+            "Try a clearer image or transparent PNG."
         )
 
     foreground = np.where(
-        (mask == cv2.GC_FGD) |
-        (mask == cv2.GC_PR_FGD),
+
+        (mask == cv2.GC_FGD)
+        | (mask == cv2.GC_PR_FGD),
+
         255,
+
         0
+
     ).astype(np.uint8)
 
-    foreground = cv2.morphologyEx(
-        foreground,
-        cv2.MORPH_CLOSE,
-        np.ones((3, 3), np.uint8),
-        iterations=1
+    # Remove small noise without aggressively destroying details.
+
+    kernel = np.ones(
+        (3, 3),
+        np.uint8
     )
+
+    foreground = cv2.morphologyEx(
+
+        foreground,
+
+        cv2.MORPH_CLOSE,
+
+        kernel,
+
+        iterations=1
+
+    )
+
+    # Slightly soften the boundary.
 
     foreground = cv2.GaussianBlur(
         foreground,
@@ -225,10 +371,17 @@ def remove_background_opencv(image):
 
     rgba[:, :, 3] = foreground
 
-    result = Image.fromarray(rgba, "RGBA")
+    result = Image.fromarray(
+        rgba,
+        "RGBA"
+    )
 
-    return result.crop(_alpha_bbox(result))
+    return result.crop(alpha_bbox(result))
 
+
+# ==========================================================
+# 6. JEWELLERY IMAGE UTILITIES
+# ==========================================================
 
 def trim_transparent(image, padding=2):
 
@@ -237,48 +390,22 @@ def trim_transparent(image, padding=2):
     bbox = image.getchannel("A").getbbox()
 
     if bbox is None:
-        raise ValueError("No visible jewellery was detected.")
 
-    l, t, r, b = bbox
+        raise ValueError(
+            "No visible jewellery was detected."
+        )
 
-    l = max(0, l - padding)
-    t = max(0, t - padding)
+    left, top, right, bottom = bbox
 
-    r = min(image.width, r + padding)
-    b = min(image.height, b + padding)
+    left = max(0, left - padding)
+    top = max(0, top - padding)
 
-    return image.crop((l, t, r, b))
+    right = min(image.width, right + padding)
+    bottom = min(image.height, bottom + padding)
 
-
-def overlay_image(background, overlay, position):
-
-    background = background.convert("RGBA")
-    overlay = overlay.convert("RGBA")
-
-    x, y = map(int, position)
-
-    left = max(0, x)
-    top = max(0, y)
-
-    right = min(background.width, x + overlay.width)
-    bottom = min(background.height, y + overlay.height)
-
-    if left >= right or top >= bottom:
-        return background
-
-    clipped = overlay.crop((
-        left - x,
-        top - y,
-        right - x,
-        bottom - y
-    ))
-
-    background.alpha_composite(
-        clipped,
-        (left, top)
+    return image.crop(
+        (left, top, right, bottom)
     )
-
-    return background
 
 
 def resize_jewellery(
@@ -314,117 +441,322 @@ def resize_jewellery(
         )
 
     return jewellery.resize(
+
         (target_width, target_height),
+
         Image.Resampling.LANCZOS
+
     )
 
 
-def _main_components(image, min_area_ratio=0.002):
+def rotate_jewellery(image, angle):
 
-    alpha = np.asarray(image.getchannel("A"))
+    if abs(angle) < 0.5:
+        return image
 
-    binary = (alpha > 70).astype(np.uint8)
+    return image.rotate(
+
+        angle,
+
+        resample=Image.Resampling.BICUBIC,
+
+        expand=True
+
+    )
+
+
+# ==========================================================
+# 7. SOFT SHADOW AND IMAGE COMPOSITING
+# ==========================================================
+
+def overlay_image(background, overlay, position):
+
+    """
+    Adds jewellery to the person image.
+
+    A subtle blurred shadow helps reduce the flat cutout appearance.
+    """
+
+    background = background.convert("RGBA")
+
+    overlay = overlay.convert("RGBA")
+
+    x, y = map(int, position)
+
+    left = max(0, x)
+    top = max(0, y)
+
+    right = min(
+        background.width,
+        x + overlay.width
+    )
+
+    bottom = min(
+        background.height,
+        y + overlay.height
+    )
+
+    if left >= right or top >= bottom:
+
+        return background
+
+    clipped = overlay.crop(
+
+        (
+            left - x,
+            top - y,
+            right - x,
+            bottom - y
+        )
+
+    )
+
+    # Create a subtle shadow from the jewellery alpha.
+
+    shadow_alpha = clipped.getchannel("A")
+
+    shadow_alpha = shadow_alpha.filter(
+        ImageFilter.GaussianBlur(radius=2)
+    )
+
+    shadow_alpha = shadow_alpha.point(
+        lambda value: int(value * 0.20)
+    )
+
+    shadow = Image.new(
+        "RGBA",
+        clipped.size,
+        (25, 15, 10, 0)
+    )
+
+    shadow.putalpha(shadow_alpha)
+
+    # Shadow is offset slightly downward.
+
+    shadow_x = min(
+        max(0, left),
+        background.width - shadow.width
+    )
+
+    shadow_y = min(
+        max(0, top + 2),
+        background.height - shadow.height
+    )
+
+    background.alpha_composite(
+        shadow,
+        (shadow_x, shadow_y)
+    )
+
+    background.alpha_composite(
+        clipped,
+        (left, top)
+    )
+
+    return background
+
+
+# ==========================================================
+# 8. EARRING PAIR SEPARATION
+# ==========================================================
+
+def find_components(image, min_area_ratio=0.001):
+
+    alpha = np.asarray(
+        image.getchannel("A")
+    )
+
+    binary = (
+        alpha > 70
+    ).astype(np.uint8)
 
     count, labels, stats, _ = cv2.connectedComponentsWithStats(
+
         binary,
+
         8
+
     )
 
     min_area = max(
-        20,
-        int(binary.shape[0] * binary.shape[1] * min_area_ratio)
+
+        15,
+
+        int(
+            binary.shape[0]
+            * binary.shape[1]
+            * min_area_ratio
+        )
+
     )
 
     components = []
 
     for label in range(1, count):
 
-        x, y, w, h, area = stats[label]
+        x, y, width, height, area = stats[label]
 
-        if area >= min_area:
+        if area < min_area:
+            continue
 
-            crop = image.crop((
+        crop = image.crop(
+
+            (
                 x,
                 y,
-                x + w,
-                y + h
-            ))
+                x + width,
+                y + height
+            )
 
-            components.append((area, x, y, crop))
+        )
 
-    components.sort(key=lambda item: item[1])
+        components.append({
+
+            "area": area,
+
+            "x": x,
+
+            "y": y,
+
+            "image": crop
+
+        })
+
+    components.sort(
+        key=lambda item: item["x"]
+    )
 
     return components
 
 
 def separate_earring_pair(jewellery):
-    """
-    Split a pair only when two clearly separate,
-    similarly-sized foreground components exist.
 
-    Otherwise return the whole image as a single earring.
+    """
+    Attempts to identify two separate earrings.
+
+    If the image contains one earring, the second is mirrored.
+
+    This remains a heuristic: touching earrings may not be
+    automatically separable.
     """
 
     jewellery = trim_transparent(jewellery)
 
-    components = _main_components(jewellery)
+    components = find_components(jewellery)
 
     if len(components) >= 2:
 
         largest = sorted(
+
             components,
-            key=lambda item: item[0],
+
+            key=lambda item: item["area"],
+
             reverse=True
+
         )[:2]
 
-        largest.sort(key=lambda item: item[1])
+        largest.sort(
+            key=lambda item: item["x"]
+        )
+
+        first = largest[0]
+        second = largest[1]
 
         area_ratio = (
-            min(largest[0][0], largest[1][0]) /
-            max(largest[0][0], largest[1][0])
+
+            min(first["area"], second["area"])
+
+            /
+
+            max(first["area"], second["area"])
+
         )
 
-        x_gap = (
-            largest[1][1] -
-            (largest[0][1] + largest[0][3].width)
-        )
+        gap = (
 
-        if area_ratio >= 0.28 and x_gap >= -3:
+            second["x"]
 
-            return (
-                trim_transparent(largest[0][3]),
-                trim_transparent(largest[1][3]),
-                True
+            -
+
+            (
+                first["x"]
+                + first["image"].width
             )
 
-    # Conservative fallback for a clearly wide pair image.
+        )
+
+        if area_ratio >= 0.28 and gap >= -3:
+
+            return (
+
+                trim_transparent(first["image"]),
+
+                trim_transparent(second["image"]),
+
+                True
+
+            )
+
+    # Try splitting a wide product image at the centre.
+
     if jewellery.width >= jewellery.height * 1.35:
 
-        mid = jewellery.width // 2
+        middle = jewellery.width // 2
 
-        left = trim_transparent(
-            jewellery.crop((
-                0, 0, mid, jewellery.height
-            ))
+        left_image = jewellery.crop(
+
+            (0, 0, middle, jewellery.height)
+
         )
 
-        right = trim_transparent(
-            jewellery.crop((
-                mid, 0, jewellery.width, jewellery.height
-            ))
+        right_image = jewellery.crop(
+
+            (
+                middle,
+                0,
+                jewellery.width,
+                jewellery.height
+            )
+
         )
 
-        if left.width > 3 and right.width > 3:
+        left_bbox = left_image.getchannel("A").getbbox()
 
-            return left, right, True
+        right_bbox = right_image.getchannel("A").getbbox()
 
-    # Single earring: mirror for the opposite ear.
+        if left_bbox and right_bbox:
+
+            left_image = left_image.crop(left_bbox)
+
+            right_image = right_image.crop(right_bbox)
+
+            if left_image.width > 3 and right_image.width > 3:
+
+                return (
+                    left_image,
+                    right_image,
+                    True
+                )
+
+    # Single earring fallback.
+
     return (
+
         jewellery,
-        jewellery.transpose(Image.Transpose.FLIP_LEFT_RIGHT),
+
+        jewellery.transpose(
+            Image.Transpose.FLIP_LEFT_RIGHT
+        ),
+
         False
+
     )
 
+
+# ==========================================================
+# 9. EARRING PLACEMENT
+# ==========================================================
 
 def apply_earrings(person, jewellery, points):
 
@@ -451,52 +783,96 @@ def apply_earrings(person, jewellery, points):
         int(face_width * 0.20)
     )
 
+    max_height = max(
+        20,
+        int(face_height * 0.32)
+    )
+
     first = resize_jewellery(
         first,
         target_width,
-        max_height=int(face_height * 0.32)
+        max_height
     )
 
     second = resize_jewellery(
         second,
         target_width,
-        max_height=int(face_height * 0.32)
+        max_height
     )
 
+    # Estimate face tilt.
+
+    tilt = np.degrees(
+        np.arctan2(
+            right_face[1] - left_face[1],
+            right_face[0] - left_face[0]
+        )
+    )
+
+    first = rotate_jewellery(first, tilt)
+    second = rotate_jewellery(second, -tilt)
+
+    # FaceMesh cheek landmarks are not actual ear landmarks.
+    # These are approximate placement anchors.
+
     ear_y = int(
-        (left_face[1] + right_face[1]) / 2
+
+        (
+            left_face[1]
+            + right_face[1]
+        ) / 2
+
         + face_height * 0.04
+
     )
 
     left_x = (
-        left_face[0] -
-        int(first.width * 0.78)
+
+        left_face[0]
+
+        - int(first.width * 0.78)
+
     )
 
     right_x = (
-        right_face[0] -
-        int(second.width * 0.22)
+
+        right_face[0]
+
+        - int(second.width * 0.22)
+
     )
 
-    person = overlay_image(
+    result = overlay_image(
+
         person,
+
         first,
+
         (left_x, ear_y)
+
     )
 
-    person = overlay_image(
-        person,
+    result = overlay_image(
+
+        result,
+
         second,
+
         (right_x, ear_y)
+
     )
 
     logger.info(
-        "Earrings processed; uploaded_pair_detected=%s",
+        "Earrings processed. Pair detected: %s",
         is_pair
     )
 
-    return person
+    return result
 
+
+# ==========================================================
+# 10. NECKLACE PLACEMENT
+# ==========================================================
 
 def apply_necklace(person, jewellery, points):
 
@@ -518,31 +894,65 @@ def apply_necklace(person, jewellery, points):
         left[0] + right[0]
     ) // 2
 
+    # Resize necklace relative to face size.
+
     target_width = int(
         face_width * 1.38
     )
 
     piece = resize_jewellery(
+
         trim_transparent(jewellery),
+
         target_width,
+
         max_height=int(face_height * 0.72)
+
     )
 
-    # Position below the chin, around the upper chest.
+    # Position below chin, towards the upper neck/chest.
+
     top_y = (
-        chin[1] +
-        int(face_height * 0.07)
+
+        chin[1]
+
+        + int(face_height * 0.10)
+
     )
 
-    return overlay_image(
-        person,
-        piece,
-        (
-            center_x - piece.width // 2,
-            top_y
+    # Small rotation to account for head tilt.
+
+    tilt = np.degrees(
+        np.arctan2(
+            right[1] - left[1],
+            right[0] - left[0]
         )
     )
 
+    piece = rotate_jewellery(
+        piece,
+        tilt
+    )
+
+    return overlay_image(
+
+        person,
+
+        piece,
+
+        (
+            center_x - piece.width // 2,
+
+            top_y
+
+        )
+
+    )
+
+
+# ==========================================================
+# 11. MAANG TIKKA PLACEMENT
+# ==========================================================
 
 def apply_maang_tikka(person, jewellery, points):
 
@@ -550,40 +960,60 @@ def apply_maang_tikka(person, jewellery, points):
     right = points[454]
 
     forehead = points[10]
-    chin = points[152]
+    nose_bridge = points[168]
 
     face_width = abs(
         right[0] - left[0]
     )
 
     face_height = abs(
-        chin[1] - forehead[1]
-    )
-
-    piece = resize_jewellery(
-        trim_transparent(jewellery),
-        int(face_width * 0.32),
-        max_height=int(face_height * 0.32)
+        points[152][1] - forehead[1]
     )
 
     center_x = (
         left[0] + right[0]
     ) // 2
 
-    y = (
-        forehead[1] +
-        int(face_height * 0.015)
+    piece = resize_jewellery(
+
+        trim_transparent(jewellery),
+
+        int(face_width * 0.32),
+
+        max_height=int(face_height * 0.32)
+
+    )
+
+    top_y = int(
+
+        (
+            forehead[1]
+            + nose_bridge[1]
+        ) / 2
+
+        - piece.height * 0.25
+
     )
 
     return overlay_image(
+
         person,
+
         piece,
+
         (
             center_x - piece.width // 2,
-            y
+
+            top_y
+
         )
+
     )
 
+
+# ==========================================================
+# 12. MAIN JEWELLERY PROCESSING
+# ==========================================================
 
 def generate_jewellery_preview(
     person,
@@ -592,6 +1022,7 @@ def generate_jewellery_preview(
 ):
 
     if category not in VALID_CATEGORIES:
+
         raise ValueError(
             "Please select a valid jewellery category."
         )
@@ -601,7 +1032,11 @@ def generate_jewellery_preview(
         category
     )
 
+    # Detect face.
+
     points = get_face_landmarks(person)
+
+    # Remove jewellery background.
 
     transparent = remove_background_opencv(
         jewellery
@@ -609,8 +1044,7 @@ def generate_jewellery_preview(
 
     person = person.convert("RGBA")
 
-    # Category is taken from the user's selected form option.
-    # We do not guess category from image dimensions.
+    # Process according to selected category.
 
     if category == "necklace":
 
@@ -628,7 +1062,7 @@ def generate_jewellery_preview(
             points
         )
 
-    else:
+    elif category == "maang_tikka":
 
         result = apply_maang_tikka(
             person,
@@ -636,8 +1070,18 @@ def generate_jewellery_preview(
             points
         )
 
+    else:
+
+        raise ValueError(
+            "Unsupported jewellery category."
+        )
+
     return result.convert("RGB")
 
+
+# ==========================================================
+# 13. FRONTEND ROUTES
+# ==========================================================
 
 @app.route("/")
 @app.route("/jewellery")
@@ -656,14 +1100,24 @@ def health():
     }), 200
 
 
-@app.route("/api/remove-background", methods=["POST"])
+# ==========================================================
+# 14. BACKGROUND REMOVAL API
+# ==========================================================
+
+@app.route(
+    "/api/remove-background",
+    methods=["POST"]
+)
 def remove_background_route():
 
     try:
 
         jewellery = load_uploaded_image(
+
             request.files.get("jewellery_photo"),
+
             preserve_alpha=True
+
         )
 
         result = remove_background_opencv(
@@ -680,9 +1134,13 @@ def remove_background_route():
         output.seek(0)
 
         return send_file(
+
             output,
+
             mimetype="image/png",
+
             download_name="jewellery_transparent.png"
+
         )
 
     except ValueError as exc:
@@ -695,7 +1153,7 @@ def remove_background_route():
     except Exception:
 
         logger.exception(
-            "Background-removal endpoint failed"
+            "Background removal failed"
         )
 
         return api_error(
@@ -704,7 +1162,14 @@ def remove_background_route():
         )
 
 
-@app.route("/api/jewellery-try-on", methods=["POST"])
+# ==========================================================
+# 15. MAIN JEWELLERY TRY-ON API
+# ==========================================================
+
+@app.route(
+    "/api/jewellery-try-on",
+    methods=["POST"]
+)
 def jewellery_try_on():
 
     try:
@@ -717,68 +1182,98 @@ def jewellery_try_on():
         if category not in VALID_CATEGORIES:
 
             raise ValueError(
-                "Please select necklace, earrings or maang tikka before generating."
+                "Please select necklace, earrings or maang tikka."
             )
 
         person = load_uploaded_image(
+
             request.files.get("person_photo"),
+
             preserve_alpha=False
+
         )
 
         jewellery = load_uploaded_image(
+
             request.files.get("jewellery_photo"),
+
             preserve_alpha=True
+
         )
 
         logger.info(
+
             "Request accepted: category=%s person=%sx%s jewellery=%sx%s",
+
             category,
+
             person.width,
+
             person.height,
+
             jewellery.width,
+
             jewellery.height
+
         )
 
         result = generate_jewellery_preview(
+
             person,
+
             jewellery,
+
             category
+
         )
 
-        filename = f"{uuid.uuid4().hex}.jpg"
+        filename = (
+            f"{uuid.uuid4().hex}.jpg"
+        )
 
         output_path = (
             GENERATED_DIR / filename
         )
 
         result.save(
+
             output_path,
+
             format="JPEG",
-            quality=90,
+
+            quality=92,
+
             optimize=True
+
         )
 
         result_url = url_for(
+
             "static",
+
             filename=f"generated/{filename}"
+
         )
 
         logger.info(
-            "Try-on completed: category=%s file=%s",
-            category,
+            "Try-on completed: %s",
             filename
         )
 
         return jsonify({
+
             "success": True,
+
             "result_url": result_url,
+
             "message": "Jewellery try-on completed successfully."
+
         }), 200
 
     except ValueError as exc:
 
         logger.warning(
-            "Try-on validation/processing message: %s",
+            "Try-on validation error: %s",
             exc
         )
 
@@ -790,21 +1285,33 @@ def jewellery_try_on():
     except Exception:
 
         logger.exception(
-            "Jewellery try-on endpoint failed"
+            "Jewellery try-on processing failed"
         )
 
         return api_error(
-            "The server could not process these images. Please try smaller or clearer images.",
+
+            "The server could not process these images. "
+            "Please try smaller or clearer images.",
+
             500
+
         )
 
+
+# ==========================================================
+# 16. ERROR HANDLERS
+# ==========================================================
 
 @app.errorhandler(413)
 def request_too_large(_error):
 
     return api_error(
-        "The total upload is too large. Each image must be 5 MB or smaller.",
+
+        "The total upload is too large. "
+        "Each image must be 5 MB or smaller.",
+
         413
+
     )
 
 
@@ -821,11 +1328,21 @@ def not_found(_error):
     return "Not found", 404
 
 
+# ==========================================================
+# 17. START APPLICATION
+# ==========================================================
+
 if __name__ == "__main__":
 
     app.run(
+
         host="0.0.0.0",
-        port=int(os.environ.get("PORT", 5000)),
+
+        port=int(
+            os.environ.get("PORT", 5000)
+        ),
+
         debug=False
+
     )
 
