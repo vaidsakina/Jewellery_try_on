@@ -297,302 +297,354 @@
 </div>
 
 <!-- JAVASCRIPT -->
+
 <script>
+const form = document.getElementById("jewelleryForm");
 
-    const form = document.getElementById("jewelleryForm");
+const personInput = document.getElementById("personPhoto");
+const jewelleryInput = document.getElementById("jewelleryPhoto");
 
-    const personInput = document.getElementById("personPhoto");
-    const jewelleryInput = document.getElementById("jewelleryPhoto");
+const personPreview = document.getElementById("personPreview");
+const jewelleryPreview = document.getElementById("jewelleryPreview");
 
-    const personPreview = document.getElementById("personPreview");
-    const jewelleryPreview = document.getElementById("jewelleryPreview");
+const personPlaceholder = document.getElementById("personPlaceholder");
+const jewelleryPlaceholder = document.getElementById("jewelleryPlaceholder");
 
-    const personPlaceholder = document.getElementById("personPlaceholder");
-    const jewelleryPlaceholder = document.getElementById("jewelleryPlaceholder");
+const personChange = document.getElementById("personChange");
+const jewelleryChange = document.getElementById("jewelleryChange");
 
-    const personChange = document.getElementById("personChange");
-    const jewelleryChange = document.getElementById("jewelleryChange");
+const generateButton = document.getElementById("generateButton");
+const loadingSection = document.getElementById("loadingSection");
+const resultSection = document.getElementById("resultSection");
 
-    const generateButton = document.getElementById("generateButton");
+const resultImage = document.getElementById("resultImage");
+const errorMessage = document.getElementById("errorMessage");
+const downloadButton = document.getElementById("downloadButton");
 
-    const loadingSection = document.getElementById("loadingSection");
-    const resultSection = document.getElementById("resultSection");
-    const resultImage = document.getElementById("resultImage");
 
-    const errorMessage = document.getElementById("errorMessage");
+function validateImage(file) {
+    const types = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
 
-    // IMAGE VALIDATION
-    function validateImage(file) {
-
-        const allowedTypes = [
-            "image/jpeg",
-            "image/png",
-            "image/webp"
-        ];
-
-        if (!allowedTypes.includes(file.type)) {
-            throw new Error("Please upload a JPG, PNG or WEBP image.");
-        }
-
-        if (file.size > 10 * 1024 * 1024) {
-            throw new Error("Image size must be less than 10 MB.");
-        }
-    }
-
-    // IMAGE PREVIEW
-    function setupPreview(input, preview, placeholder, changeLabel) {
-
-        input.addEventListener("change", function () {
-
-            const file = input.files[0];
-
-            if (!file) return;
-
-            try {
-
-                validateImage(file);
-
-                if (preview.src && preview.src.startsWith("blob:")) {
-                    URL.revokeObjectURL(preview.src);
-                }
-
-                const imageURL = URL.createObjectURL(file);
-
-                preview.src = imageURL;
-
-                preview.style.display = "block";
-                placeholder.style.display = "none";
-                changeLabel.style.display = "block";
-
-                hideError();
-
-            } catch (error) {
-
-                input.value = "";
-                preview.style.display = "none";
-                placeholder.style.display = "flex";
-                changeLabel.style.display = "none";
-
-                showError(error.message);
-            }
-        });
-    }
-
-    setupPreview(
-        personInput,
-        personPreview,
-        personPlaceholder,
-        personChange
-    );
-
-    setupPreview(
-        jewelleryInput,
-        jewelleryPreview,
-        jewelleryPlaceholder,
-        jewelleryChange
-    );
-
-    // CATEGORY SELECTION
-    const categoryCards = document.querySelectorAll(".category-card");
-
-    categoryCards.forEach(card => {
-
-        const radio = card.querySelector("input[type='radio']");
-
-        radio.addEventListener("change", function () {
-
-            categoryCards.forEach(item => {
-                item.classList.remove("selected");
-            });
-
-            card.classList.add("selected");
-        });
-    });
-
-    // DRAG AND DROP
-    function setupDragDrop(input) {
-
-        const zone = input.closest(".upload-zone");
-
-        ["dragenter", "dragover"].forEach(eventName => {
-
-            zone.addEventListener(eventName, event => {
-                event.preventDefault();
-                zone.classList.add("drag-active");
-            });
-        });
-
-        ["dragleave", "drop"].forEach(eventName => {
-
-            zone.addEventListener(eventName, event => {
-                event.preventDefault();
-                zone.classList.remove("drag-active");
-            });
-        });
-
-        zone.addEventListener("drop", event => {
-
-            const files = event.dataTransfer.files;
-
-            if (!files.length) return;
-
-            const transfer = new DataTransfer();
-            transfer.items.add(files[0]);
-
-            input.files = transfer.files;
-
-            input.dispatchEvent(new Event("change", {
-                bubbles: true
-            }));
-        });
-    }
-
-    setupDragDrop(personInput);
-    setupDragDrop(jewelleryInput);
-
-    // ERROR HANDLING
-    function showError(message) {
-
-        errorMessage.textContent = message;
-        errorMessage.hidden = false;
-
-        errorMessage.scrollIntoView({
-            behavior: "smooth",
-            block: "center"
-        });
-    }
-
-    function hideError() {
-
-        errorMessage.textContent = "";
-        errorMessage.hidden = true;
-    }
-
-    // GENERATE VIRTUAL TRY-ON
-    form.addEventListener("submit", async function (event) {
-
-        event.preventDefault();
-
-        hideError();
-
-        const personFile = personInput.files[0];
-        const jewelleryFile = jewelleryInput.files[0];
-
-        const selectedCategory = document.querySelector(
-            'input[name="category"]:checked'
+    if (!types.includes(file.type)) {
+        throw new Error(
+            "Please upload a JPG, PNG or WEBP image."
         );
+    }
 
-        if (!personFile || !jewelleryFile) {
-            showError("Please upload both photographs.");
-            return;
-        }
+    if (file.size > 5 * 1024 * 1024) {
+        throw new Error(
+            "Each image must be 5 MB or smaller."
+        );
+    }
+}
 
-        if (!selectedCategory) {
-            showError("Please select a jewellery category.");
-            return;
-        }
+
+function showError(message) {
+    errorMessage.textContent = message;
+    errorMessage.hidden = false;
+
+    errorMessage.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+
+
+function hideError() {
+    errorMessage.textContent = "";
+    errorMessage.hidden = true;
+}
+
+
+function setupPreview(
+    input,
+    preview,
+    placeholder,
+    changeLabel
+) {
+    input.addEventListener("change", () => {
+        const file = input.files[0];
+
+        if (!file) return;
 
         try {
+            validateImage(file);
 
-            validateImage(personFile);
-            validateImage(jewelleryFile);
-
-        } catch (error) {
-
-            showError(error.message);
-            return;
-        }
-
-        const formData = new FormData();
-
-        formData.append("person_photo", personFile);
-        formData.append("jewellery_photo", jewelleryFile);
-        formData.append("category", selectedCategory.value);
-
-        generateButton.disabled = true;
-
-        generateButton.innerHTML = `
-            <span>Creating your look...</span>
-        `;
-
-        loadingSection.style.display = "block";
-        resultSection.style.display = "none";
-
-        try {
-
-            const response = await fetch("/api/jewellery-try-on", {
-                method: "POST",
-                body: formData
-            });
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(
-                    data.error || "Unable to generate your preview."
+            if (preview.dataset.objectUrl) {
+                URL.revokeObjectURL(
+                    preview.dataset.objectUrl
                 );
             }
 
-            if (!data.result_url) {
-                throw new Error("The server did not return a result image.");
-            }
+            const objectUrl = URL.createObjectURL(file);
 
-            resultImage.src = data.result_url;
+            preview.dataset.objectUrl = objectUrl;
+            preview.src = objectUrl;
 
-            resultSection.style.display = "block";
+            preview.style.display = "block";
+            placeholder.style.display = "none";
+            changeLabel.style.display = "block";
 
-            document.getElementById("downloadButton").href =
-                data.result_url;
-
-            resultSection.scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
+            hideError();
 
         } catch (error) {
+            input.value = "";
+
+            preview.style.display = "none";
+            placeholder.style.display = "flex";
+            changeLabel.style.display = "none";
 
             showError(error.message);
-
-        } finally {
-
-            loadingSection.style.display = "none";
-
-            generateButton.disabled = false;
-
-            generateButton.innerHTML = `
-                <span>Generate My Look</span>
-                <span class="button-arrow">↗</span>
-            `;
         }
     });
+}
 
-    // TRY AGAIN
-    document.getElementById("tryAgainButton").addEventListener(
-        "click",
-        function () {
 
-            resultSection.style.display = "none";
+setupPreview(
+    personInput,
+    personPreview,
+    personPlaceholder,
+    personChange
+);
 
-            form.scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
-        }
+setupPreview(
+    jewelleryInput,
+    jewelleryPreview,
+    jewelleryPlaceholder,
+    jewelleryChange
+);
+
+
+// Jewellery category selection
+const categoryCards = document.querySelectorAll(
+    ".category-card"
+);
+
+categoryCards.forEach(card => {
+    const radio = card.querySelector(
+        "input[type='radio']"
     );
 
-    // CLEAN UP PREVIEW URLS
-    window.addEventListener("beforeunload", function () {
+    radio.addEventListener("change", () => {
+        categoryCards.forEach(item => {
+            item.classList.remove("selected");
+        });
 
-        if (personPreview.src.startsWith("blob:")) {
-            URL.revokeObjectURL(personPreview.src);
-        }
+        card.classList.add("selected");
+    });
+});
 
-        if (jewelleryPreview.src.startsWith("blob:")) {
-            URL.revokeObjectURL(jewelleryPreview.src);
-        }
+
+// Drag and drop functionality
+function setupDragDrop(input) {
+    const zone = input.closest(".upload-zone");
+
+    ["dragenter", "dragover"].forEach(name => {
+        zone.addEventListener(name, event => {
+            event.preventDefault();
+            zone.classList.add("drag-active");
+        });
     });
 
+    ["dragleave", "drop"].forEach(name => {
+        zone.addEventListener(name, event => {
+            event.preventDefault();
+            zone.classList.remove("drag-active");
+        });
+    });
+
+    zone.addEventListener("drop", event => {
+        const file = event.dataTransfer.files[0];
+
+        if (!file) return;
+
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+
+        input.files = transfer.files;
+
+        input.dispatchEvent(
+            new Event("change", { bubbles: true })
+        );
+    });
+}
+
+
+setupDragDrop(personInput);
+setupDragDrop(jewelleryInput);
+
+
+// Main try-on request
+form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    hideError();
+
+    const personFile = personInput.files[0];
+    const jewelleryFile = jewelleryInput.files[0];
+
+    const selectedCategory = document.querySelector(
+        'input[name="category"]:checked'
+    );
+
+    if (!personFile || !jewelleryFile) {
+        showError(
+            "Please upload both photographs."
+        );
+        return;
+    }
+
+    if (!selectedCategory) {
+        showError(
+            "Please select a jewellery category."
+        );
+        return;
+    }
+
+    try {
+        validateImage(personFile);
+        validateImage(jewelleryFile);
+
+    } catch (error) {
+        showError(error.message);
+        return;
+    }
+
+    const formData = new FormData();
+
+    formData.append("person_photo", personFile);
+    formData.append("jewellery_photo", jewelleryFile);
+    formData.append("category", selectedCategory.value);
+
+    generateButton.disabled = true;
+
+    generateButton.innerHTML =
+        "<span>Creating your look...</span>";
+
+    loadingSection.style.display = "block";
+    resultSection.style.display = "none";
+
+    try {
+        const controller = new AbortController();
+
+        const timeoutId = setTimeout(() => {
+            controller.abort();
+        }, 150000);
+
+        let response;
+
+        try {
+            response = await fetch(
+                "/api/jewellery-try-on",
+                {
+                    method: "POST",
+                    body: formData,
+                    signal: controller.signal
+                }
+            );
+
+        } finally {
+            clearTimeout(timeoutId);
+        }
+
+        const contentType =
+            response.headers.get("content-type") || "";
+
+        let data = {};
+
+        if (contentType.includes("application/json")) {
+            data = await response.json();
+
+        } else {
+            const bodyText = await response.text();
+
+            throw new Error(
+                `Server returned a non-JSON response (${response.status}). ` +
+                (
+                    bodyText.slice(0, 140) ||
+                    "The service may have timed out."
+                )
+            );
+        }
+
+        if (!response.ok || !data.success) {
+            throw new Error(
+                data.error ||
+                data.message ||
+                `Request failed (${response.status}).`
+            );
+        }
+
+        if (!data.result_url) {
+            throw new Error(
+                "The server did not return a result image."
+            );
+        }
+
+        resultImage.src = data.result_url;
+        downloadButton.href = data.result_url;
+
+        resultSection.style.display = "block";
+
+        resultSection.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+    } catch (error) {
+        if (error.name === "AbortError") {
+            showError(
+                "The request took too long. Try smaller images or try again."
+            );
+
+        } else {
+            showError(
+                error.message ||
+                "Unable to generate your preview."
+            );
+        }
+
+    } finally {
+        loadingSection.style.display = "none";
+
+        generateButton.disabled = false;
+
+        generateButton.innerHTML =
+            '<span>Generate My Look</span>' +
+            '<span class="button-arrow">↗</span>';
+    }
+});
+
+
+// Try again button
+document.getElementById("tryAgainButton")
+    .addEventListener("click", () => {
+
+        resultSection.style.display = "none";
+
+        form.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    });
+
+
+// Clean up preview URLs
+window.addEventListener("beforeunload", () => {
+    [personPreview, jewelleryPreview].forEach(preview => {
+        if (preview.dataset.objectUrl) {
+            URL.revokeObjectURL(
+                preview.dataset.objectUrl
+            );
+        }
+    });
+});
 </script>
+
 
 </body>
 </html>
