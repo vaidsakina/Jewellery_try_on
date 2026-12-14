@@ -1,8 +1,8 @@
-Flask
-mediapipe==0.10.21
+Flask==3.1.1
+gunicorn==23.0.0
 numpy==1.26.4
-Pillow
-opencv-python-headless
+Pillow==11.2.1
+opencv-python-headless==4.11.0.86
+mediapipe==0.10.21
 rembg==2.0.67
-onnxruntime
-gunicorn
+onnxruntime==1.22.0
