@@ -35,7 +35,7 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
-MAX_IMAGE_DIMENSION = 720
+MAX_IMAGE_DIMENSION = 2048
 
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 
