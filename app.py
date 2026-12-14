@@ -481,7 +481,7 @@ def generate_jewellery_preview(
 @app.route("/")
 @app.route("/jewellery")
 def jewellery_page():
-    return render_template("Jeweller_try_on.html")
+    return render_template("Jewellery_try_on.html")
 
 
 @app.route("/generated/<filename>")
